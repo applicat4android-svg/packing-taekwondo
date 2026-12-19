@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="id">
 <head>
@@ -93,22 +92,40 @@ main{padding:12px}
 <div id="missingList" class="note">Menunggu data...</div>
 </section>
 
+
+<div class="controls" style="margin-top:4px">
+  <button class="btn" id="showChecklistBtn">📋 Checklist Packing</button>
+  <button class="btn" id="showMasterBtn">🗂️ Pilih dari Master Barang</button>
+</div>
+<section class="panel" id="masterPanel" style="display:none">
+  <div class="panelhead"><h2>🗂️ Master Barang</h2><strong id="masterCount">0 barang</strong></div>
+  <p class="note">Pilih barang yang akan dibawa, lalu tekan Tambahkan ke Checklist. Barang yang sudah ada di Packing akan dilewati.</p>
+  <div class="controls">
+    <div class="filtergroup"><label for="masterBagFilter">JENIS TAS</label><select id="masterBagFilter"><option value="">Semua tas</option></select></div>
+    <input id="masterSearch" placeholder="Cari barang master...">
+    <button class="btn" id="masterRefreshBtn">↻ Muat Master</button>
+  </div>
+  <div id="masterList"><div class="empty">Tekan Muat Master untuk membaca katalog.</div></div>
+  <div class="controls"><button class="btn" id="addSelectedBtn">➕ Tambahkan pilihan ke Checklist</button><span class="note" id="selectedCount">0 dipilih</span></div>
+</section>
+
 <div id="message"></div>
-<div id="filterSummary" class="note" style="font-weight:600;color:#16324f"></div>
 <div id="list"><div class="empty">Memuat checklist...</div></div>
 
 <div class="note">
 Data dibaca dari Google Sheets. Centang barang untuk mengubah status.
 Jika daftar diedit di Sheet, tekan Refresh.
 </div>
-<div class="version">PACKING-UI-05</div>
+<div class="version">PACKING-UI-06</div>
 </main>
 
 <script>
-/* PACKING-UI-05 */
+/* PACKING-UI-06 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyQ3wexD9MVlpLBtWwigZ5Dj7FxvkpmtUfZeEpIQn9Vlb2hn8mT7yAhkYuHp6DEgeNPRQ/exec";
 
 let items = [];
+let masterItems = [];
+let selectedMaster = new Set();
 let busy = false;
 const $ = id => document.getElementById(id);
 
@@ -116,6 +133,12 @@ $("bagFilter").addEventListener("change",render);
 $("statusFilter").addEventListener("change",render);
 $("search").addEventListener("input",render);
 $("refreshBtn").addEventListener("click",loadData);
+$("showChecklistBtn").addEventListener("click",()=>{$("masterPanel").style.display="none";$ ("list").style.display="block";});
+$("showMasterBtn").addEventListener("click",()=>{$("masterPanel").style.display="block";$ ("list").style.display="none";if(!masterItems.length)loadMaster();});
+$("masterRefreshBtn").addEventListener("click",loadMaster);
+$("masterBagFilter").addEventListener("change",renderMaster);
+$("masterSearch").addEventListener("input",renderMaster);
+$("addSelectedBtn").addEventListener("click",addSelectedMaster);
 
 /* JSONP API */
 function jsonp(action,params={}) {
@@ -134,7 +157,7 @@ function jsonp(action,params={}) {
     url.searchParams.set("callback",callbackName);
     url.searchParams.set("_t",Date.now());
 
-    console.info("[PACKING-UI-05] Request:",url.href);
+    console.info("[PACKING-UI-06] Request:",url.href);
 
     const script = document.createElement("script");
     let completed = false;
@@ -154,10 +177,10 @@ function jsonp(action,params={}) {
       script.remove();
 
       if(error){
-        console.error("[PACKING-UI-05] API ERROR:",error);
+        console.error("[PACKING-UI-06] API ERROR:",error);
         reject(error);
       }else{
-        console.info("[PACKING-UI-05] CALLBACK OK:",data);
+        console.info("[PACKING-UI-06] CALLBACK OK:",data);
         resolve(data);
       }
     }
@@ -174,10 +197,10 @@ function jsonp(action,params={}) {
     };
 
     script.onload=function(){
-      console.info("[PACKING-UI-05] Script loaded.");
+      console.info("[PACKING-UI-06] Script loaded.");
       if(!completed){
         console.warn(
-          "[PACKING-UI-05] Script selesai dimuat tetapi callback belum diterima."
+          "[PACKING-UI-06] Script selesai dimuat tetapi callback belum diterima."
         );
       }
     };
@@ -219,7 +242,7 @@ async function loadData(){
     $("message").innerHTML=
       '<div class="note success">Data berhasil dimuat dari Google Sheets.</div>';
 
-    console.info("[PACKING-UI-05] Total data:",items.length);
+    console.info("[PACKING-UI-06] Total data:",items.length);
 
   }catch(e){
     $("list").innerHTML=
@@ -228,10 +251,10 @@ async function loadData(){
 
     $("message").innerHTML=
       '<div class="error">Gagal memuat data: '+esc(e.message)+
-      '<br><br>Versi aplikasi: PACKING-UI-05'+
+      '<br><br>Versi aplikasi: PACKING-UI-06'+
       '<br>Periksa Console dan Network untuk diagnosis.</div>';
 
-    console.error("[PACKING-UI-05] LOAD ERROR:",e);
+    console.error("[PACKING-UI-06] LOAD ERROR:",e);
 
   }finally{
     busy=false;
@@ -272,7 +295,6 @@ function render(){
     (!q||(x.item+" "+x.bag+" "+x.note).toLowerCase().includes(q))&&
     (st==="all"||(st==="missing"&&!x.done)||(st==="done"&&x.done))
   );
-  $("filterSummary").textContent = "Menampilkan: " + (b || "Semua Tas") + " • " + (st==="all"?"Semua status":st==="missing"?"Belum dibawa":"Sudah dibawa") + " • " + f.length + " barang";
   const m=f.filter(x=>!x.done);
   $("missingCount").textContent=m.length;
   $("missingList").innerHTML=m.length?
@@ -303,6 +325,50 @@ function render(){
       ).join("")}
     </section>`
   ).join("")||'<div class="empty">Tidak ada item sesuai filter.</div>';
+}
+
+/* MASTER BARANG */
+async function loadMaster(){
+  $("masterList").innerHTML='<div class="empty">Memuat MasterBarang...</div>';
+  try{
+    const r=await jsonp("masterlist");
+    if(!r||r.ok!==true)throw new Error(r?.error||"API MasterBarang gagal.");
+    masterItems=(r.items||[]).map(x=>({id:String(x.id||""),bag:String(x.bag||""),item:String(x.item||""),qty:String(x.qty||""),priority:String(x.priority||""),note:String(x.note||"")}));
+    const bags=[...new Set(masterItems.map(x=>x.bag).filter(Boolean))];
+    const sel=$("masterBagFilter"),old=sel.value;
+    sel.innerHTML='<option value="">Semua tas</option>'+bags.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+    if(bags.includes(old))sel.value=old;
+    $("masterCount").textContent=masterItems.length+" barang";
+    renderMaster();
+  }catch(e){$("masterList").innerHTML='<div class="error">Gagal membaca MasterBarang: '+esc(e.message)+'<br>Pastikan Apps Script versi MasterBarang sudah di-deploy.</div>';}
+}
+function renderMaster(){
+  const b=$("masterBagFilter").value,q=$("masterSearch").value.toLowerCase();
+  const f=masterItems.filter(x=>(!b||x.bag===b)&&(!q||(x.item+" "+x.bag+" "+x.note).toLowerCase().includes(q)));
+  $("masterList").innerHTML=f.map(x=>`<label class="item">
+    <input type="checkbox" ${selectedMaster.has(x.id)?"checked":""} onchange="selectMasterItem('${attr(x.id)}',this.checked)">
+    <div><div class="name">${esc(x.item)} <span class="meta">(${esc(x.bag)})</span></div>
+    <div class="meta">Jumlah: ${esc(x.qty)}${x.note?" • "+esc(x.note):""} ${String(x.priority).toLowerCase()==="ya"?'<span class="badge">Wajib</span>':""}</div></div>
+  </label>`).join("")||'<div class="empty">Tidak ada barang pada filter ini.</div>';
+  $("selectedCount").textContent=selectedMaster.size+" dipilih";
+}
+function selectMasterItem(id,checked){if(checked)selectedMaster.add(id);else selectedMaster.delete(id);$("selectedCount").textContent=selectedMaster.size+" dipilih";}
+async function addSelectedMaster(){
+  if(!selectedMaster.size){$("message").innerHTML='<div class="note">Pilih minimal satu barang dari MasterBarang.</div>';return;}
+  const ids=[...selectedMaster];$("addSelectedBtn").disabled=true;
+  $("message").innerHTML='<div class="note">Menambahkan '+ids.length+' barang pilihan...</div>';
+  try{
+    let added=0,skipped=0;
+    for(const id of ids){
+      const r=await jsonp("addtopacking",{id:id,pin:""});
+      if(!r||r.ok!==true)throw new Error(r?.error||("Gagal menambahkan ID "+id));
+      added+=Number(r.totalAdded||0);skipped+=(r.skipped||[]).length;
+    }
+    selectedMaster.clear();
+    $("message").innerHTML='<div class="note success">Selesai. '+added+' barang ditambahkan; '+skipped+' dilewati karena sudah ada/nonaktif. Status barang baru: Belum.</div>';
+    await loadData();renderMaster();$("masterPanel").style.display="none";$("list").style.display="block";
+  }catch(e){$("message").innerHTML='<div class="error">Gagal menambahkan barang: '+esc(e.message)+'<br>Periksa Apps Script API dan PIN Config jika digunakan.</div>';}
+  finally{$("addSelectedBtn").disabled=false;}
 }
 
 /* Update status */
@@ -338,7 +404,7 @@ async function toggleItem(id,checked){
       '<div class="error">Gagal menyimpan: '+esc(e.message)+
       '<br>Periksa koneksi API dan status di Google Sheets.</div>';
 
-    console.error("[PACKING-UI-05] UPDATE ERROR:",e);
+    console.error("[PACKING-UI-06] UPDATE ERROR:",e);
   }
 }
 
