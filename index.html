@@ -15,63 +15,78 @@ const API_URL = "https://script.google.com/macros/s/AKfycbyQ3wexD9MVlpLBtWwigZ5D
 let items=[],busy=false;const $=id=>document.getElementById(id);
 $("bagFilter").addEventListener("change",render);$("statusFilter").addEventListener("change",render);$("search").addEventListener("input",render);$("refreshBtn").addEventListener("click",loadData);
 
+
 function jsonp(action, params = {}) {
   return new Promise((resolve, reject) => {
-    if (!API_URL || API_URL.includes("PASTE_APPS_SCRIPT")) {
-      reject(new Error("URL Apps Script belum diisi."));
-      return;
-    }
+    const callbackName =
+      "packingCallback_" +
+      Date.now() +
+      "_" +
+      Math.floor(Math.random() * 100000);
 
-    const cb = "packingCallback_" +
-      Date.now() + "_" +
-      Math.floor(Math.random() * 99999);
-
-    const query = new URLSearchParams();
-    query.set("api", action);
+    const url = new URL(API_URL);
+    url.searchParams.set("api", action);
 
     Object.entries(params).forEach(([key, value]) => {
-      query.set(key, String(value));
+      url.searchParams.set(key, String(value));
     });
 
-    query.set("callback", cb);
-    query.set("_t", Date.now());
+    url.searchParams.set("callback", callbackName);
+    url.searchParams.set("_t", Date.now());
+
+    console.log("[Packing API] Request:", url.href);
 
     const script = document.createElement("script");
-    let finished = false;
+    let completed = false;
 
-    const timer = setTimeout(() => {
-      finish(new Error(
-        "Timeout 15 detik. Callback Apps Script tidak diterima."
-      ));
+    const timeout = setTimeout(() => {
+      finish(
+        new Error(
+          "Timeout 15 detik: Apps Script tidak memanggil callback. " +
+          "Periksa request di Network."
+        )
+      );
     }, 15000);
 
-    function finish(err, data) {
-      if (finished) return;
-      finished = true;
+    function finish(error, data) {
+      if (completed) return;
+      completed = true;
 
-      clearTimeout(timer);
-      delete window[cb];
+      clearTimeout(timeout);
+      delete window[callbackName];
       script.remove();
 
-      if (err) reject(err);
-      else resolve(data);
+      if (error) {
+        console.error("[Packing API] GAGAL:", error);
+        reject(error);
+      } else {
+        console.log("[Packing API] SUCCESS:", data);
+        resolve(data);
+      }
     }
 
-    window[cb] = function(data) {
+    window[callbackName] = function(data) {
       finish(null, data);
     };
 
-    script.onerror = function() {
-      finish(new Error(
-        "Gagal memuat respons Apps Script. " +
-        "Periksa URL Web App dan akses Anyone."
-      ));
+    script.onload = function() {
+      console.log("[Packing API] Script loaded");
     };
 
-    script.src = API_URL + "?" + query.toString();
-    document.body.appendChild(script);
+    script.onerror = function(event) {
+      finish(
+        new Error(
+          "Browser gagal memuat Apps Script. " +
+          "Periksa URL, redirect, atau kebijakan browser."
+        )
+      );
+    };
+
+    script.src = url.href;
+    document.head.appendChild(script);
   });
 }
+
 
 async function loadData(){if(busy)return;busy=true;$("refreshBtn").disabled=true;$("message").innerHTML="";$("list").innerHTML='<div class="empty">Memuat data dari Google Sheets...</div>';$("missingList").textContent="Memuat...";
 try{let r=await jsonp("list");if(!r||r.ok!==true)throw new Error(r?.error||"Respons API tidak valid.");items=(r.items||[]).map(x=>({id:String(x.id??""),bag:String(x.bag??""),item:String(x.item??""),qty:String(x.qty??""),priority:String(x.priority??""),note:String(x.note??""),done:x.done===true||String(x.done).toLowerCase()==="true"}));populateBags();render();$("message").innerHTML='<div class="note success">Data berhasil dimuat dari Google Sheets.</div>'}
