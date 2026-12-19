@@ -28,6 +28,12 @@ main{max-width:850px;margin:auto;padding:14px}
 .progress{height:10px;background:#dbe3ec;border-radius:20px;margin:12px 0 16px;overflow:hidden}
 .bar{height:100%;width:0;background:#16803c;transition:width .2s}
 .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+/* STICKY: header utama + statistik, progress, filter dan search */
+header{position:sticky;top:0;z-index:1001}
+.sticky-controls{position:sticky;top:74px;z-index:1000;background:#f3f6fa;padding-top:8px;padding-bottom:8px;margin-bottom:8px}
+.sticky-controls .stats,.sticky-controls .progress,.sticky-controls .controls{background:#f3f6fa}
+@media(max-width:520px){.sticky-controls{top:68px}}
+
 .controls select,.controls input,.btn{padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-size:14px}
 .controls input{flex:1;min-width:150px}
 .btn{cursor:pointer}
@@ -65,6 +71,7 @@ main{padding:12px}
 </header>
 
 <main>
+<div class="sticky-controls">
 <div class="stats">
 <div class="stat"><strong id="doneCount">0</strong><span>Sudah siap</span></div>
 <div class="stat"><strong id="totalCount">0</strong><span>Total barang</span></div>
@@ -83,6 +90,7 @@ main{padding:12px}
 <input id="search" placeholder="Cari barang...">
 <button class="btn" id="refreshBtn">↻ Refresh</button>
 </div>
+</div><!-- /sticky-controls -->
 
 <section class="panel">
 <div class="panelhead">
