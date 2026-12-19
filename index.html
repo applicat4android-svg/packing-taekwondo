@@ -11,7 +11,7 @@
 <div id="message"></div><div id="list"><div class="empty">Memuat checklist...</div></div><div class="note">Data dibaca dari Google Sheets. Centang barang untuk mengubah status. Jika daftar diedit di Sheet, tekan Refresh.</div></main>
 <script>
 /* Masukkan URL Web App Apps Script berakhiran /exec di bawah ini. */
-const API_URL = "https://script.google.com/macros/s/AKfycbyB6o9u2xn5eOuw58SZ27zhjv-UZ8wrvSUKBmu0l6kljORjHHXXwN9cdogwUIOxw6iSpw/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzEe7jqKfleiyVf79wZI3IGS7veHbiRKy6zQ8mjISWspuzTXNKBUg-Oy7Ed6O7wEQK22g/exec";
 let items=[],busy=false;const $=id=>document.getElementById(id);
 $("bagFilter").addEventListener("change",render);$("statusFilter").addEventListener("change",render);$("search").addEventListener("input",render);$("refreshBtn").addEventListener("click",loadData);
 function jsonp(action,params={}){return new Promise((resolve,reject)=>{if(!API_URL||API_URL.includes("PASTE_APPS_SCRIPT")){reject(new Error("URL Apps Script belum diisi pada index.html."));return}
