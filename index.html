@@ -11,7 +11,7 @@
 <div id="message"></div><div id="list"><div class="empty">Memuat checklist...</div></div><div class="note">Data dibaca dari Google Sheets. Centang barang untuk mengubah status. Jika daftar diedit di Sheet, tekan Refresh.</div></main>
 <script>
 /* Masukkan URL Web App Apps Script berakhiran /exec di bawah ini. */
-const API_URL = "https://script.google.com/macros/s/AKfycbyq-ZUEdlOiPlsyWXlRR4vWiEGrsZkS_bHvqN_8s2CRvyxRyGwJIVe42WIdfzd_8LUR9g/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyQ3wexD9MVlpLBtWwigZ5Dj7FxvkpmtUfZeEpIQn9Vlb2hn8mT7yAhkYuHp6DEgeNPRQ/exec";
 let items=[],busy=false;const $=id=>document.getElementById(id);
 $("bagFilter").addEventListener("change",render);$("statusFilter").addEventListener("change",render);$("search").addEventListener("input",render);$("refreshBtn").addEventListener("click",loadData);
 
