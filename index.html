@@ -16,13 +16,13 @@ let items=[],busy=false;const $=id=>document.getElementById(id);
 $("bagFilter").addEventListener("change",render);$("statusFilter").addEventListener("change",render);$("search").addEventListener("input",render);$("refreshBtn").addEventListener("click",loadData);
 
 
+
 function jsonp(action, params = {}) {
   return new Promise((resolve, reject) => {
-    const callbackName =
-      "packingCallback_" +
-      Date.now() +
-      "_" +
-      Math.floor(Math.random() * 100000);
+    const callbackName = "packingCallback";
+
+    // Bersihkan callback lama jika ada
+    delete window[callbackName];
 
     const url = new URL(API_URL);
     url.searchParams.set("api", action);
@@ -34,18 +34,15 @@ function jsonp(action, params = {}) {
     url.searchParams.set("callback", callbackName);
     url.searchParams.set("_t", Date.now());
 
-    console.log("[Packing API] Request:", url.href);
+    console.log("[Packing API] URL:", url.href);
 
     const script = document.createElement("script");
     let completed = false;
 
     const timeout = setTimeout(() => {
-      finish(
-        new Error(
-          "Timeout 15 detik: Apps Script tidak memanggil callback. " +
-          "Periksa request di Network."
-        )
-      );
+      finish(new Error(
+        "Timeout 15 detik. Callback Apps Script tidak diterima."
+      ));
     }, 15000);
 
     function finish(error, data) {
@@ -57,13 +54,35 @@ function jsonp(action, params = {}) {
       script.remove();
 
       if (error) {
-        console.error("[Packing API] GAGAL:", error);
+        console.error("[Packing API] ERROR:", error);
         reject(error);
       } else {
-        console.log("[Packing API] SUCCESS:", data);
+        console.log("[Packing API] DATA DITERIMA:", data);
         resolve(data);
       }
     }
+
+    window[callbackName] = function(data) {
+      console.log("[Packing API] CALLBACK BERHASIL");
+      finish(null, data);
+    };
+
+    script.onload = function() {
+      console.log("[Packing API] Script berhasil dimuat");
+    };
+
+    script.onerror = function() {
+      finish(new Error(
+        "Script gagal dimuat oleh browser. " +
+        "Periksa request Apps Script di Network."
+      ));
+    };
+
+    script.src = url.href;
+    document.head.appendChild(script);
+  });
+}
+
 
     window[callbackName] = function(data) {
       finish(null, data);
