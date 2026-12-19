@@ -94,17 +94,18 @@ main{padding:12px}
 </section>
 
 <div id="message"></div>
+<div id="filterSummary" class="note" style="font-weight:600;color:#16324f"></div>
 <div id="list"><div class="empty">Memuat checklist...</div></div>
 
 <div class="note">
 Data dibaca dari Google Sheets. Centang barang untuk mengubah status.
 Jika daftar diedit di Sheet, tekan Refresh.
 </div>
-<div class="version">PACKING-UI-04</div>
+<div class="version">PACKING-UI-05</div>
 </main>
 
 <script>
-/* PACKING-UI-04 */
+/* PACKING-UI-05 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyQ3wexD9MVlpLBtWwigZ5Dj7FxvkpmtUfZeEpIQn9Vlb2hn8mT7yAhkYuHp6DEgeNPRQ/exec";
 
 let items = [];
@@ -133,7 +134,7 @@ function jsonp(action,params={}) {
     url.searchParams.set("callback",callbackName);
     url.searchParams.set("_t",Date.now());
 
-    console.info("[PACKING-UI-04] Request:",url.href);
+    console.info("[PACKING-UI-05] Request:",url.href);
 
     const script = document.createElement("script");
     let completed = false;
@@ -153,10 +154,10 @@ function jsonp(action,params={}) {
       script.remove();
 
       if(error){
-        console.error("[PACKING-UI-04] API ERROR:",error);
+        console.error("[PACKING-UI-05] API ERROR:",error);
         reject(error);
       }else{
-        console.info("[PACKING-UI-04] CALLBACK OK:",data);
+        console.info("[PACKING-UI-05] CALLBACK OK:",data);
         resolve(data);
       }
     }
@@ -173,10 +174,10 @@ function jsonp(action,params={}) {
     };
 
     script.onload=function(){
-      console.info("[PACKING-UI-04] Script loaded.");
+      console.info("[PACKING-UI-05] Script loaded.");
       if(!completed){
         console.warn(
-          "[PACKING-UI-04] Script selesai dimuat tetapi callback belum diterima."
+          "[PACKING-UI-05] Script selesai dimuat tetapi callback belum diterima."
         );
       }
     };
@@ -218,7 +219,7 @@ async function loadData(){
     $("message").innerHTML=
       '<div class="note success">Data berhasil dimuat dari Google Sheets.</div>';
 
-    console.info("[PACKING-UI-04] Total data:",items.length);
+    console.info("[PACKING-UI-05] Total data:",items.length);
 
   }catch(e){
     $("list").innerHTML=
@@ -227,10 +228,10 @@ async function loadData(){
 
     $("message").innerHTML=
       '<div class="error">Gagal memuat data: '+esc(e.message)+
-      '<br><br>Versi aplikasi: PACKING-UI-04'+
+      '<br><br>Versi aplikasi: PACKING-UI-05'+
       '<br>Periksa Console dan Network untuk diagnosis.</div>';
 
-    console.error("[PACKING-UI-04] LOAD ERROR:",e);
+    console.error("[PACKING-UI-05] LOAD ERROR:",e);
 
   }finally{
     busy=false;
@@ -245,7 +246,7 @@ function populateBags(){
   const b=[...new Set(items.map(x=>x.bag).filter(Boolean))];
 
   s.innerHTML='<option value="">Semua tas</option>'+
-    b.map(x=>`<option value="${attr(x)}">${esc(x)}</option>`).join("");
+    b.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
 
   if(b.includes(old))s.value=old;
 }
@@ -271,6 +272,7 @@ function render(){
     (!q||(x.item+" "+x.bag+" "+x.note).toLowerCase().includes(q))&&
     (st==="all"||(st==="missing"&&!x.done)||(st==="done"&&x.done))
   );
+  $("filterSummary").textContent = "Menampilkan: " + (b || "Semua Tas") + " • " + (st==="all"?"Semua status":st==="missing"?"Belum dibawa":"Sudah dibawa") + " • " + f.length + " barang";
   const m=f.filter(x=>!x.done);
   $("missingCount").textContent=m.length;
   $("missingList").innerHTML=m.length?
@@ -336,7 +338,7 @@ async function toggleItem(id,checked){
       '<div class="error">Gagal menyimpan: '+esc(e.message)+
       '<br>Periksa koneksi API dan status di Google Sheets.</div>';
 
-    console.error("[PACKING-UI-04] UPDATE ERROR:",e);
+    console.error("[PACKING-UI-05] UPDATE ERROR:",e);
   }
 }
 
